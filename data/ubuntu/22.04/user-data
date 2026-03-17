@@ -1,0 +1,16 @@
+#cloud-config
+autoinstall:
+  version: 1
+  identity:
+    hostname: ubuntu-2204
+    username: operator
+    password: "$6$REPLACE_ME_WITH_A_HASH"
+  keyboard:
+    layout: us
+  locale: en_US.UTF-8
+  ssh:
+    install-server: true
+    allow-pw: true
+  storage:
+    layout:
+      name: direct

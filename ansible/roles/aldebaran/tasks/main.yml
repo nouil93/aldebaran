@@ -1,0 +1,80 @@
+---
+- name: Install PXE server packages
+  ansible.builtin.package:
+    name: "{{ aldebaran_packages }}"
+    state: present
+
+- name: Ensure HTTP root exists
+  ansible.builtin.file:
+    path: "{{ wwwroot }}"
+    state: directory
+    mode: "0755"
+
+- name: Ensure TFTP root exists
+  ansible.builtin.file:
+    path: "{{ tftp_root }}"
+    state: directory
+    mode: "0755"
+
+- name: Deploy dnsmasq configuration
+  ansible.builtin.template:
+    src: dnsmasq.conf.j2
+    dest: /etc/dnsmasq.conf
+    mode: "0644"
+  notify: restart dnsmasq
+
+- name: Deploy nginx virtual host
+  ansible.builtin.template:
+    src: vhost.conf.j2
+    dest: /etc/nginx/sites-available/default
+    mode: "0644"
+  notify: restart nginx
+
+- name: Create HTTP asset directories
+  ansible.builtin.file:
+    path: "{{ wwwroot }}/{{ item.path }}"
+    state: directory
+    mode: "{{ item.mode }}"
+  with_filetree: "{{ playbook_dir }}/../data/"
+  when: item.state == 'directory'
+
+- name: Render templated HTTP assets
+  ansible.builtin.template:
+    src: "{{ item.src }}"
+    dest: "{{ wwwroot }}/{{ item.path }}"
+    mode: "{{ item.mode }}"
+  with_filetree: "{{ playbook_dir }}/../data/"
+  when:
+    - item.state == 'file'
+    - item.src | regex_search('.*(\.seed|\.cfg|\.sh|\.ipxe|meta-data|user-data)$')
+
+- name: Copy static HTTP assets
+  ansible.builtin.copy:
+    src: "{{ item.src }}"
+    dest: "{{ wwwroot }}/{{ item.path }}"
+    mode: "{{ item.mode }}"
+  with_filetree: "{{ playbook_dir }}/../data/"
+  when:
+    - item.state == 'file'
+    - item.src | regex_search('.*(\.png|\.jpg|\.jpeg)$')
+
+- name: Copy UEFI iPXE binary
+  ansible.builtin.copy:
+    src: ipxe.efi
+    dest: "{{ tftp_root }}/ipxe.efi"
+    mode: "0644"
+
+- name: Copy BIOS iPXE binary
+  ansible.builtin.copy:
+    src: undionly.kpxe
+    dest: "{{ tftp_root }}/pxelinux.0"
+    mode: "0644"
+
+- name: Ensure services are enabled and running
+  ansible.builtin.service:
+    name: "{{ item }}"
+    enabled: true
+    state: started
+  loop:
+    - nginx
+    - dnsmasq

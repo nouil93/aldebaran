@@ -1,0 +1,10 @@
+.venv/
+venv/
+__pycache__/
+*.pyc
+*.retry
+build/
+dist/
+*.egg-info/
+.ipxe-build/
+*.swp

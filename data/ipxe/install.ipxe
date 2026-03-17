@@ -1,0 +1,68 @@
+#!ipxe
+
+# Aldebaran iPXE menu
+# This menu demonstrates direct HTTP boot:
+# the iPXE binary is delivered by TFTP, then kernels/initrds and install metadata
+# are fetched over HTTP from the PXE server.
+
+isset ${menu-timeout} || set menu-timeout 5000
+isset ${menu-default} || set menu-default localboot
+isset ${pxe_server} || set pxe_server {{ pxe_server_url }}
+
+console --x 1024 --y 768
+console --picture ${pxe_server}/texture.png --left 32 --right 32 --top 32 --bottom 48
+
+menu Aldebaran PXE / iPXE Menu
+item --gap -- -------------------- Local --------------------
+item localboot         Boot from local disk
+item shell             iPXE shell
+item reboot            Reboot
+item --gap -- -------------------- Linux installs --------------------
+item ubuntu2204        Ubuntu 22.04 autoinstall over HTTP
+item ubuntu2004        Ubuntu 20.04 autoinstall over HTTP
+item ubuntu1804        Ubuntu 18.04 preseed over HTTP
+item centos7           CentOS 7 kickstart over HTTP
+item archlinux         Arch Linux bootstrap
+choose --timeout ${menu-timeout} --default ${menu-default} target && goto ${target}
+
+:ubuntu2204
+set seedfrom ${pxe_server}/ubuntu/22.04/
+set base ${pxe_server}/ubuntu/22.04
+kernel ${base}/vmlinuz initrd=initrd autoinstall ip=dhcp ds=nocloud-net;s=${seedfrom}
+initrd ${base}/initrd
+boot
+
+:ubuntu2004
+set seedfrom ${pxe_server}/ubuntu/20.04/
+set base ${pxe_server}/ubuntu/20.04
+kernel ${base}/vmlinuz initrd=initrd autoinstall ip=dhcp ds=nocloud-net;s=${seedfrom}
+initrd ${base}/initrd
+boot
+
+:ubuntu1804
+kernel http://archive.ubuntu.com/ubuntu/dists/bionic-updates/main/installer-amd64/current/images/netboot/ubuntu-installer/amd64/linux
+initrd http://archive.ubuntu.com/ubuntu/dists/bionic-updates/main/installer-amd64/current/images/netboot/ubuntu-installer/amd64/initrd.gz
+imgargs linux initrd=initrd.gz auto=true root=/dev/ram rw priority=critical ip=dhcp url=${pxe_server}/ubuntu/ubuntu-minimal.seed choose_interface=auto
+boot
+
+:centos7
+set base http://mirror.centos.org/centos/7/os/x86_64
+kernel ${base}/images/pxeboot/vmlinuz inst.ks=${pxe_server}/centos/ks_7.cfg inst.repo=${base} initrd=initrd.img ip=dhcp
+initrd ${base}/images/pxeboot/initrd.img
+boot
+
+:archlinux
+cpuid --ext 29 && set arch x86_64 || set arch i686
+set base http://mir.archlinux.fr/iso/latest
+kernel ${base}/arch/boot/${arch}/vmlinuz archisobasedir=arch archiso_http_srv=${base}/ script=${pxe_server}/arch/install.sh ip=dhcp cow_spacesize=2G
+initrd ${base}/arch/boot/${arch}/archiso.img
+boot
+
+:shell
+shell
+
+:localboot
+sanboot --no-describe --drive 0x80
+
+:reboot
+reboot

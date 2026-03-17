@@ -1,0 +1,6 @@
+---
+- name: Deploy Aldebaran PXE server (lab)
+  hosts: pxeserver
+  become: true
+  roles:
+    - aldebaran

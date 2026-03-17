@@ -1,0 +1,188 @@
+# To access this file via http use following redirection:
+#
+
+# Localization
+d-i debian-installer/locale string en_US.UTF-8
+d-i debian-installer/keymap select us
+d-i console-keymaps-at/keymap select us
+
+# Network configuration
+#d-i netcfg/choose_interface select auto
+#d-i netcfg/choose_interface select enp0s31f6
+d-i netcfg/choose_interface select eth9
+#d-i debian-installer/add-kernel-opts string biosdevname=0 net.ifnames=0
+
+### Base system installation
+d-i base-installer/install-recommends boolean true
+d-i base-installer/kernel/image string linux-generic
+d-i debconf debconf/frontend select Noninteractive
+
+# Clock and time zone setup
+d-i clock-setup/ntp boolean true
+d-i time/zone string Europe/Paris
+
+### Mirror settings
+d-i mirror/country string manual
+d-i mirror/http/hostname string archive.ubuntu.com
+d-i mirror/http/directory string /ubuntu
+d-i mirror/http/proxy string
+# Suite to install.
+d-i mirror/suite string bionic
+d-i mirror/udeb/suite string bionic
+# Components to use for loading installer components (optional).
+#d-i mirror/udeb/components multiselect main, restricted
+
+d-i debconf/priority select critical
+d-i auto-install/enabled boolean true
+
+# Account setup
+d-i passwd/user-fullname string fred
+d-i passwd/username string fred
+d-i passwd/user-password password ubuntu
+d-i passwd/user-password-again password ubuntu
+d-i user-setup/allow-password-weak boolean true
+
+# Apt setup
+d-i apt-setup/restricted boolean true
+d-i apt-setup/backports boolean true
+d-i apt-setup/non-free boolean true
+d-i apt-setup/contrib boolean true
+d-i apt-setup/partner boolean true
+
+# Package selection
+tasksel tasksel/first multiselect ubuntu-standard
+d-i pkgsel/include string wget
+d-i pkgsel/update-policy select unattended-upgrades
+##############################################################################
+### Apt setup
+################################################################################
+d-i apt-setup/universe boolean true
+d-i apt-setup/multiverse boolean true
+d-i apt-setup/services-select multiselect security
+## use this for local apt-cacher-ng
+#d-i apt-setup/security_host string apt-cacher-ng:3142
+d-i apt-setup/security_host string fr.archive.ubuntu.com
+## use this for local apt-cacher-ng
+#d-i apt-setup/security_path string /security.ubuntu.com/ubuntu
+d-i apt-setup/security-updates boolean true
+d-i apt-setup/security_path string /ubuntu
+#d-i apt-setup/extras boolean true
+################################################################################
+### Package selection
+################################################################################
+d-i	dma/mailname	string	PRESEED.example.com
+d-i	dma/relayhost	string tasksel tasksel/first multiselect ubuntu-minimal
+# Individual additional packages to install
+d-i pkgsel/include string \
+    adwaita-icon-theme-full \
+    bash-completion \
+    blueman \
+    chromium-browser \
+    command-not-found \
+    curl \
+    dconf-tools \
+    evince \
+    firefox \
+    firefox-locale-fr \
+    firefox-locale-en \
+    firefox-locale-en \
+    fonts-noto \
+    gedit \
+    gedit-plugins \
+    git \
+    gnupg2 \
+    gnome-terminal \
+    gnome-calculator \
+    language-selector-gnome \
+    libreoffice \
+    libreoffice-help-fr \
+    libreoffice-help-en-gb \
+    libreoffice-l10n-fr \
+    libreoffice-l10n-en-gb \
+    libreoffice-l10n-en-za \
+    lightdm \
+    lightdm-gtk-greeter \
+    light-themes \
+    openssh-server \
+    pk-update-icon \
+    plymouth-theme-ubuntu-logo \
+    pm-utils \
+    poppler-data \
+    rfkill \
+    terminator \
+    ttf-ubuntu-font-family \
+    ubuntu-drivers-common \
+    ubuntu-wallpapers \
+    vim \
+    wamerican
+#d-i pkgsel/upgrade select none
+d-i pkgsel/language-packs multiselect fr, en
+d-i pkgsel/update-policy select unattended-upgrades
+
+# Partitioning
+d-i partman-auto/disk string /dev/sda
+d-i partman-auto/method string lvm
+d-i partman-auto/purge_lvm_from_device boolean true
+d-i partman-lvm/confirm boolean true
+d-i partman-lvm/device_remove_lvm boolean true
+d-i partman-lvm/device_remove_lvm_span boolean true
+d-i partman-auto/expert_recipe string   \
+    boot-root ::                        \
+        512 1024 1024 ext4              \
+            $primary{ }                 \
+            $bootable{ }                \
+            method{ format }            \
+            label{ boot }               \
+            format{ }                   \
+            use_filesystem{ }           \
+            filesystem{ ext4 }          \
+            mountpoint{ /boot }         \
+        .                               \
+        100 5000 -1 ext4                \
+            $defaultignore{ }           \
+            $primary{ }                 \
+            method{ lvm }               \
+            device{ /dev/sda }          \
+            vg_name{ openstack }        \
+        .                               \
+        128000 50 128000 linux-swap     \
+            method{ swap }              \
+            format{ }                   \
+        .                               \
+        20000 60 50000 ext4             \
+            $lvmok{ }                   \
+            lv_name{ root }             \
+            method{ format }            \
+            format{ }                   \
+            use_filesystem{ }           \
+            filesystem{ ext4 }          \
+            in_vg{ openstack }          \
+            mountpoint{ / }             \
+        .               \
+        1000000 70 -1 ext4              \
+            $lvmok{ }                   \
+            lv_name{ var }              \
+            method{ format }            \
+            format{ }                   \
+            use_filesystem{ }           \
+            filesystem{ ext4 }          \
+            in_vg{ openstack }          \
+            mountpoint{ /var }          \
+        .
+
+d-i partman-auto/choose_recipe select boot-root
+d-i partman/confirm_write_new_label boolean true
+d-i partman/choose_partition select finish
+d-i partman/confirm boolean true
+d-i partman-auto/init_automatically_partition select biggest_free
+d-i partman/confirm_nooverwrite boolean true
+d-i partman-lvm/confirm_nooverwrite boolean true
+d-i partman-auto-lvm/guided_size string max
+
+# Set to true if you want to encrypt the first user's home directory.
+d-i user-setup/encrypt-home boolean false
+
+# configure post-install script
+d-i preseed/late_command string in-target /bin/sh -c 'wget -q -O - http://192.168.1.78/scripts/late-command-bionic.sh | bash'
+# Finishing up the installation
+d-i finish-install/reboot_in_progress note

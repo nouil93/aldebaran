@@ -1,0 +1,7 @@
+port=0
+log-dhcp
+dhcp-range={{ pxe_server_ip }},proxy
+pxe-service=x86PC, "Boot From Network (BIOS)", pxelinux.0
+pxe-service=X86-64_EFI, "Boot From Network (UEFI)", ipxe.efi
+enable-tftp
+tftp-root={{ tftp_root }}

@@ -1,0 +1,9 @@
+---
+pxe_server_ip: 192.168.2.1
+pxe_server_url: "http://192.168.2.1"
+wwwroot: /var/www/html
+tftp_root: /tftpboot
+
+aldebaran_packages:
+  - nginx
+  - dnsmasq
